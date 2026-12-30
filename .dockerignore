@@ -1,2 +1,4 @@
 *
 !modules.conf
+!scripts
+!dist/deploy
