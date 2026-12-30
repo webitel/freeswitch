@@ -24,6 +24,7 @@ The upstream versions are pinned in `env` of [`workflow.yml`](.github/workflows/
 |---|---|
 | pull request from a branch of this repository | nothing is published |
 | push to `main` | `dev`, after the packages are deployed to the development and testing hosts |
+| manual run on `main` with `release` checked | `main`, plus a GitHub Release |
 
 After a partial failure use "Re-run failed jobs". "Re-run all jobs" rebuilds the packages under the same version, and the apt repository would end up with different files for it.
 
