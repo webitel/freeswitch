@@ -71,7 +71,7 @@ jobs:
   compile:
     name: Build (${{ matrix.codename }}, ${{ matrix.arch }})
     needs: [ prepare ]
-    runs-on: [ arc-packaging-runner-set ]
+    runs-on: [ arc-runner-set ]
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -161,7 +161,7 @@ jobs:
   music:
     name: Build (music)
     needs: [ prepare ]
-    runs-on: [ arc-packaging-runner-set ]
+    runs-on: [ arc-runner-set ]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
