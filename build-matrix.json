@@ -1,0 +1,6 @@
+[
+  { "codename": "bookworm", "arch": "amd64" },
+  { "codename": "trixie",   "arch": "amd64" },
+  { "codename": "bookworm", "arch": "arm64" },
+  { "codename": "trixie",   "arch": "arm64" }
+]
