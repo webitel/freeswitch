@@ -23,7 +23,7 @@ The upstream versions are pinned in `env` of [`workflow.yml`](.github/workflows/
 Check out the upstream sources at the pinned versions into `src/freeswitch`, `src/sofia-sip` and `src/spandsp`, then:
 
 ```bash
-codename=bookworm arch=arm64
+codename=bookworm arch=amd64
 
 for source in sofia-sip spandsp; do
   docker build --file "src/$source/.github/docker/debian/$codename/$arch"*/Dockerfile \
