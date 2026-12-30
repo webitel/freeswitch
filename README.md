@@ -16,7 +16,7 @@ The upstream versions are pinned in `env` of [`workflow.yml`](.github/workflows/
 
 - **New Debian release or architecture:** add a row to `build-matrix.json`. Upstream has to ship a Dockerfile for it under `.github/docker/debian/<codename>/`.
 - **New module:** add a line to `modules.conf`, in the format of upstream's `debian/modules.conf`.
-- **New upstream version:** change the version in `env` of `workflow.yml`.
+- **New upstream version:** change the version in `env` of `workflow.yml`. Renovate opens these pull requests on its own.
 
 ## Channels
 
