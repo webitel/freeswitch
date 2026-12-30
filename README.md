@@ -18,6 +18,15 @@ The upstream versions are pinned in `env` of [`workflow.yml`](.github/workflows/
 - **New module:** add a line to `modules.conf`, in the format of upstream's `debian/modules.conf`.
 - **New upstream version:** change the version in `env` of `workflow.yml`.
 
+## Channels
+
+| Event | apt component |
+|---|---|
+| pull request from a branch of this repository | nothing is published |
+| push to `main` | `dev`, after the packages are deployed to the development and testing hosts |
+
+After a partial failure use "Re-run failed jobs". "Re-run all jobs" rebuilds the packages under the same version, and the apt repository would end up with different files for it.
+
 ## Building locally
 
 Check out the upstream sources at the pinned versions into `src/freeswitch`, `src/sofia-sip` and `src/spandsp`, then:
