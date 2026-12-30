@@ -47,6 +47,8 @@ jobs:
       freeswitch-version: ${{ env.FREESWITCH_VERSION }}
       sofia-sip-version: ${{ env.SOFIA_SIP_VERSION }}
       spandsp-version: ${{ env.SPANDSP_VERSION }}
+      deb-component: ${{ steps.channel.outputs.deb-component }}
+      repository-environment: ${{ steps.channel.outputs.repository-environment }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,6 +70,24 @@ jobs:
           {
             echo "cells=$cells"
             echo "arches=$arches"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Resolve publish channel
+        id: channel
+        env:
+          DEPLOY_CODENAME: ${{ vars.DEPLOY_CODENAME }}
+        run: |
+          component="" environment=""
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            if ! jq -e --arg codename "$DEPLOY_CODENAME" 'any(.[]; .codename == $codename)' build-matrix.json > /dev/null; then
+              echo "::error::repository variable DEPLOY_CODENAME must be a codename from build-matrix.json"
+              exit 1
+            fi
+            component=dev environment=acceptance
+          fi
+          {
+            echo "deb-component=$component"
+            echo "repository-environment=$environment"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -197,3 +217,33 @@ jobs:
           retention-days: 7
           compression-level: 9
           path: dist
+
+  deploy:
+    name: Deploy
+    needs: [ prepare, merge ]
+    if: needs.prepare.outputs.deb-component == 'dev'
+    uses: webitel/reusable-workflows/.github/workflows/_deploy.yml@v2
+    secrets: inherit
+    with:
+      repository-environment: ${{ needs.prepare.outputs.repository-environment }}
+      deb-package-pattern: "deploy/${{ vars.DEPLOY_CODENAME }}/*.deb"
+
+  publish:
+    name: Publish
+    needs: [ prepare, merge, deploy ]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.cells) }}
+    uses: webitel/reusable-workflows/.github/workflows/_publish-deb.yml@v2
+    secrets: inherit
+    with:
+      arch: ${{ matrix.arch }}
+      repository-environment: ${{ needs.prepare.outputs.repository-environment }}
+      deb-package-pattern: "*/${{ matrix.codename }}/*.deb"
+      deb-component: ${{ needs.prepare.outputs.deb-component }}
+      deb-codename: ${{ matrix.codename }}
+      deb-s3-bucket-name: ${{ vars.DEB_S3_BUCKET_NAME }}
+      deb-s3-bucket-region: ${{ vars.DEB_S3_DEFAULT_REGION }}
+      deb-s3-endpoint: ${{ vars.DEB_S3_ENDPOINT }}
+      deb-s3-force-path-style: ${{ vars.DEB_S3_FORCE_PATH_STYLE == 'true' }}
