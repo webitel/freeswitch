@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["customManagers:githubActionsVersions"],
+  "enabledManagers": ["custom.regex", "github-actions"],
+  "branchPrefix": "chore/",
+  "branchTopic": "bump-{{{depNameSanitized}}}",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "build",
+  "semanticCommitScope": "deps",
+  "commitMessageAction": "bump",
+  "commitMessageTopic": "{{{depName}}}",
+  "commitMessageExtra": "from {{{currentValue}}} to {{{newValue}}}",
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["webitel/reusable-workflows{,/**}"],
+      "enabled": false
+    }
+  ]
+}
