@@ -10,7 +10,7 @@ Debian packages of [FreeSWITCH](https://github.com/signalwire/freeswitch) and th
 | [FreeSWITCH](https://github.com/signalwire/freeswitch) | [`freeswitch.Dockerfile`](freeswitch.Dockerfile), with the modules from [`modules.conf`](modules.conf) |
 | [music on hold](https://github.com/freeswitch/freeswitch-sounds) | [`music.Dockerfile`](music.Dockerfile), which runs upstream's `debian.sh` |
 
-The upstream versions are pinned in `env` of [`workflow.yml`](.github/workflows/workflow.yml). Every cell of [`build-matrix.json`](build-matrix.json) (Debian release × architecture) gets its own set of packages. The packages are then installed in a clean container ([`smoke.Dockerfile`](smoke.Dockerfile)) and FreeSWITCH has to load every module from `modules.conf`.
+The upstream versions are pinned in `env` of [`workflow.yml`](.github/workflows/workflow.yml). Every cell of [`build-matrix.json`](build-matrix.json) (Debian release × architecture) gets its own set of packages, built by [`build.yml`](.github/workflows/build.yml). The packages are then installed in a clean container ([`smoke.Dockerfile`](smoke.Dockerfile)) and FreeSWITCH has to load every module from `modules.conf`.
 
 ## Changing what is built
 

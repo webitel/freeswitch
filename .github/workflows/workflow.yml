@@ -10,6 +10,7 @@ on:
       - "*.Dockerfile"
       - scripts/**
       - .github/workflows/workflow.yml
+      - .github/workflows/build.yml
   pull_request:
     paths: *build-paths
   workflow_dispatch:
@@ -34,8 +35,6 @@ env:
   # renovate: datasource=github-releases depName=freeswitch/freeswitch-sounds extractVersion=^music-(?<version>.+)$
   MUSIC_VERSION: "1.0.52"
   BUILDKIT_HOST: tcp://buildkitd.buildkit:1234
-  # All cells build at once on that one BuildKit: cells × jobs should not exceed its cores.
-  BUILD_JOBS: 3
 
 jobs:
   prepare:
@@ -45,6 +44,9 @@ jobs:
     outputs:
       cells: ${{ steps.matrix.outputs.cells }}
       arches: ${{ steps.matrix.outputs.arches }}
+      freeswitch-version: ${{ env.FREESWITCH_VERSION }}
+      sofia-sip-version: ${{ env.SOFIA_SIP_VERSION }}
+      spandsp-version: ${{ env.SPANDSP_VERSION }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,100 +70,25 @@ jobs:
             echo "arches=$arches"
           } >> "$GITHUB_OUTPUT"
 
-  compile:
+  build:
     name: Build (${{ matrix.codename }}, ${{ matrix.arch }})
     needs: [ prepare ]
-    runs-on: [ arc-packaging-runner-set ]
-    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.cells) }}
-    env:
-      CODENAME: ${{ matrix.codename }}
-      ARCH: ${{ matrix.arch }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Checkout sofia-sip
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: freeswitch/sofia-sip
-          ref: ${{ env.SOFIA_SIP_VERSION }}
-          path: src/sofia-sip
-
-      - name: Checkout spandsp
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: freeswitch/spandsp
-          ref: ${{ env.SPANDSP_VERSION }}
-          path: src/spandsp
-
-      - name: Checkout FreeSWITCH
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: signalwire/freeswitch
-          ref: ${{ env.FREESWITCH_VERSION }}
-          path: src/freeswitch
-
-      - name: Record source commits
-        run: |
-          for source in src/*; do
-            echo "- ${source#src/} $(git -C "$source" rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-      - name: Connect to BuildKit
-        run: docker buildx create --name buildkit --driver remote --use "$BUILDKIT_HOST"
-
-      - name: Build sofia-sip and spandsp
-        run: |
-          # Upstream names the directory after the Docker Hub image prefix: amd64, arm64v8.
-          for source in sofia-sip spandsp; do
-            docker buildx build --no-cache --platform "linux/$ARCH" \
-              --file "src/$source/.github/docker/debian/$CODENAME/$ARCH"*/Dockerfile \
-              --build-arg BUILD_NUMBER="$GITHUB_RUN_NUMBER" \
-              --build-arg GIT_SHA="$(git -C "src/$source" rev-parse --short=10 HEAD)" \
-              --output type=local,dest=out \
-              "src/$source"
-          done
-
-      - name: Build FreeSWITCH
-        run: |
-          docker buildx build --no-cache --platform "linux/$ARCH" \
-            --file freeswitch.Dockerfile \
-            --build-context src=src/freeswitch \
-            --build-context deps=out \
-            --build-arg CODENAME="$CODENAME" \
-            --build-arg ARCH="$ARCH" \
-            --build-arg VERSION="${FREESWITCH_VERSION#v}+$CODENAME-$GITHUB_RUN_NUMBER" \
-            --build-arg JOBS="$BUILD_JOBS" \
-            --output type=local,dest=out \
-            .
-
-      - name: Collect packages
-        run: scripts/collect.sh out dist "$CODENAME"
-
-      - name: Smoke test
-        run: |
-          docker buildx build --no-cache --platform "linux/$ARCH" \
-            --file smoke.Dockerfile \
-            --build-context src=src/freeswitch \
-            --build-arg CODENAME="$CODENAME" \
-            --output type=cacheonly \
-            .
-
-      - name: Upload packages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: build-packages-${{ matrix.arch }}-${{ matrix.codename }}
-          retention-days: 7
-          path: dist
+    uses: ./.github/workflows/build.yml
+    with:
+      codename: ${{ matrix.codename }}
+      arch: ${{ matrix.arch }}
+      freeswitch-version: ${{ needs.prepare.outputs.freeswitch-version }}
+      sofia-sip-version: ${{ needs.prepare.outputs.sofia-sip-version }}
+      spandsp-version: ${{ needs.prepare.outputs.spandsp-version }}
 
   music:
-    name: Build (music)
+    name: Build / music
     needs: [ prepare ]
-    runs-on: [ arc-packaging-runner-set ]
+    runs-on: [ arc-runner-set ]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -197,7 +124,7 @@ jobs:
 
   merge:
     name: Merge package artifacts (${{ matrix.arch }})
-    needs: [ prepare, compile, music ]
+    needs: [ prepare, build, music ]
     runs-on: [ arc-runner-set ]
     strategy:
       matrix:
