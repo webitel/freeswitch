@@ -280,5 +280,16 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.release-tag }}
         run: |
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
-            --notes "FreeSWITCH $FREESWITCH_VERSION, sofia-sip $SOFIA_SIP_VERSION, spandsp $SPANDSP_VERSION, music $MUSIC_VERSION"
+          github=https://github.com
+          {
+            printf '%s\n' \
+              "- FreeSWITCH [$FREESWITCH_VERSION]($github/signalwire/freeswitch/releases/tag/$FREESWITCH_VERSION)" \
+              "- sofia-sip [$SOFIA_SIP_VERSION]($github/freeswitch/sofia-sip/releases/tag/$SOFIA_SIP_VERSION)" \
+              "- spandsp [$SPANDSP_VERSION]($github/freeswitch/spandsp/releases/tag/$SPANDSP_VERSION)" \
+              "- music [$MUSIC_VERSION]($github/freeswitch/freeswitch-sounds/releases/tag/music-$MUSIC_VERSION)" \
+              "" "## FreeSWITCH $FREESWITCH_VERSION" ""
+            gh api "repos/signalwire/freeswitch/releases/tags/$FREESWITCH_VERSION" --jq .body
+            echo
+            gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" --jq .body
+          } > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
